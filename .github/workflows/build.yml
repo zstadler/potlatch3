@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: joshtynjala/setup-apache-flex-action@v2.3.0
         with:
@@ -59,7 +59,7 @@ jobs:
               Potlatch-Dev.air "$RUNNER_TEMP/potlatch-dev-app.xml" resources embedded fonts
           rm -f "$RUNNER_TEMP/cert.p12"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Potlatch-Dev-${{ github.ref_name }}
           path: Potlatch-Dev.air
