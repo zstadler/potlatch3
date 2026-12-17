@@ -22,6 +22,7 @@
 	[Bindable] private var application:Object = FlexGlobals.topLevelApplication;
 	[Bindable] private var locale:String = Globals.vars.locale;
 	private var webView:StageWebView;
+	private static const HELP_URL:String = "https://www.systemed.net/potlatch/help/index.html";
 
     /** Pops up a multi-tabbed help window in the middle of the screen, then remembers that the user has seen it. */
     public function init():void {
@@ -37,15 +38,20 @@
 		// StageWebView rather than mx:HTML, which is drawn unscaled and misplaced when Windows display scaling is above 100%
 		webView = new StageWebView(true);
 		webView.stage = stage;
-		webView.loadURL("https://www.systemed.net/potlatch/help/index.html");
+		webView.loadURL(HELP_URL);
 		addEventListener(FlexEvent.UPDATE_COMPLETE, positionWebView);
 		addEventListener(MoveEvent.MOVE, positionWebView);
+		callLater(positionWebView);
     }
 
 	private function positionWebView(event:Event=null):void {
 		if (!webView) return;
 		var rectangle:Rectangle = viewPort.getBounds(stage);
 		if (rectangle.width > 0 && rectangle.height > 0) webView.viewPort = rectangle;
+	}
+
+	private function openInBrowser():void {
+		navigateToURL(new URLRequest(HELP_URL), "_blank");
 	}
 
 	private function closeDialog():void {
@@ -93,6 +99,7 @@
       <mx:Label text="Locale: {locale}" />
     </mx:VBox>
     <mx:Spacer width="100%"/>
+    <mx:Button label="Open in browser" click="openInBrowser();" styleName="titleWindowButton" />
     <mx:Button label="Ok" click="closeDialog();" styleName="titleWindowButton" />
   </mx:ControlBar>
 
