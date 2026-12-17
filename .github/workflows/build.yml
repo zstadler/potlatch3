@@ -1,0 +1,65 @@
+name: Build Potlatch Dev
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore:
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: joshtynjala/setup-apache-flex-action@v2.3.0
+        with:
+          flex-version: "4.16.1"
+          air-version: "51.5.1.3"
+          accept-air-license: true
+
+      - name: Resolve airHome in air-config.xml
+        run: sed -i "s#{airHome}#${FLEX_HOME}#g" "${FLEX_HOME}/frameworks/air-config.xml"
+
+      - name: Insert OSM OAuth2 credentials
+        env:
+          OSM_CLIENT_ID: ${{ secrets.OSM_CLIENT_ID }}
+          OSM_CLIENT_SECRET: ${{ secrets.OSM_CLIENT_SECRET }}
+        run: |
+          if [ -z "$OSM_CLIENT_ID" ] || [ -z "$OSM_CLIENT_SECRET" ]; then
+            echo "::warning::OSM_CLIENT_ID or OSM_CLIENT_SECRET secret is missing; login will need credentials entered in Options"
+          else
+            perl -pi -e 's/__client_id_here__/$ENV{OSM_CLIENT_ID}/; s/__client_secret_here__/$ENV{OSM_CLIENT_SECRET}/' potlatch2.mxml
+          fi
+
+      - name: Compile
+        run: amxmlc potlatch2.mxml -debug=false -omit-trace-statements=false -swf-version=11 -output resources/potlatch2.swf
+
+      - name: Prepare signing certificate
+        env:
+          AIR_CERT_BASE64: ${{ secrets.AIR_CERT_BASE64 }}
+          AIR_CERT_PASSWORD: ${{ secrets.AIR_CERT_PASSWORD }}
+        run: |
+          if [ -n "$AIR_CERT_BASE64" ] && [ -n "$AIR_CERT_PASSWORD" ]; then
+            echo "$AIR_CERT_BASE64" | base64 -d > "$RUNNER_TEMP/cert.p12"
+            echo "CERT_PASSWORD=$AIR_CERT_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "::warning::AIR_CERT_BASE64 or AIR_CERT_PASSWORD secret is missing; using a temporary certificate, so this build cannot update an existing install"
+            TMP_PASSWORD=$(openssl rand -hex 16)
+            adt -certificate -cn "Potlatch Dev temporary" 2048-RSA "$RUNNER_TEMP/cert.p12" "$TMP_PASSWORD"
+            echo "CERT_PASSWORD=$TMP_PASSWORD" >> "$GITHUB_ENV"
+          fi
+
+      - name: Package Potlatch Dev
+        run: |
+          sed -e 's#<id>net.systemed.potlatch</id>#<id>net.systemed.potlatch.dev</id>#' \
+              -e 's#<filename>Potlatch</filename>#<filename>Potlatch Dev</filename>\n\t<name>Potlatch Dev</name>#' \
+              potlatch2-app.xml > "$RUNNER_TEMP/potlatch-dev-app.xml"
+          adt -package -storetype pkcs12 -keystore "$RUNNER_TEMP/cert.p12" -storepass "$CERT_PASSWORD" \
+              Potlatch-Dev.air "$RUNNER_TEMP/potlatch-dev-app.xml" resources embedded fonts
+          rm -f "$RUNNER_TEMP/cert.p12"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Potlatch-Dev-${{ github.ref_name }}
+          path: Potlatch-Dev.air
