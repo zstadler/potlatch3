@@ -5,7 +5,7 @@
         xmlns:help="net.systemeD.potlatch2.help.*"
         layout="vertical" showCloseButton="true"
         horizontalAlign="center" title="{getTitleText()}"
-        width="660" height="600"
+        width="660" height="500"
         verticalGap="0">
   <fx:Script><![CDATA[
     import mx.managers.PopUpManager;
@@ -21,8 +21,6 @@
 	import mx.events.FlexEvent;
 	import mx.events.MoveEvent;
 	import flash.system.Capabilities;
-	import flash.events.LocationChangeEvent;
-	import flash.events.ErrorEvent;
 
 	[Bindable] private var application:Object = FlexGlobals.topLevelApplication;
 	[Bindable] private var locale:String = Globals.vars.locale;
@@ -41,29 +39,21 @@
 
         ss.parseCSS(hoverStyles);
 		// mx:HTML is rendered by a native web view whose position can't be corrected for Windows display scaling, so use StageWebView directly
-		log("init stage=" + (stage != null) + " appStage=" + (application.stage != null));
 		if (stage) setupWebView(); else addEventListener(Event.ADDED_TO_STAGE, setupWebView);
     }
 
 	private function setupWebView(event:Event=null):void {
-		try {
 		webView = new StageWebView(true);
-		webView.addEventListener(Event.COMPLETE, function(e:Event):void { log("complete " + webView.location); });
-		webView.addEventListener(ErrorEvent.ERROR, function(e:ErrorEvent):void { log("error " + e.errorID + " " + e.text); });
-		webView.addEventListener(LocationChangeEvent.LOCATION_CHANGING, function(e:LocationChangeEvent):void { log("changing " + e.location); });
-		log("supported=" + StageWebView.isSupported + " os=" + Capabilities.os + " scale=" + scaleFactor() + " dpi=" + Capabilities.screenDPI + " stage=" + stage.stageWidth + "x" + stage.stageHeight + " window=" + stage.nativeWindow.width + "x" + stage.nativeWindow.height + " screenRes=" + Capabilities.screenResolutionX + "x" + Capabilities.screenResolutionY + " mainScreen=" + Screen.mainScreen.bounds + " fullScreen=" + stage.fullScreenWidth + "x" + stage.fullScreenHeight);
 		webView.stage = stage;
 		webView.loadURL(HELP_URL);
 		addEventListener(FlexEvent.UPDATE_COMPLETE, positionWebView);
 		addEventListener(MoveEvent.MOVE, positionWebView);
 		addEventListener(Event.RENDER, positionWebView);
 		callLater(positionWebView);
-		} catch (e:Error) { log("setup error " + e.errorID + " " + e.message); }
 	}
 
 	private function positionWebView(event:Event=null):void {
 		if (!webView) return;
-		try {
 		var topLeft:Point = viewPort.localToGlobal(new Point(0, 0));
 		var bottomRight:Point = viewPort.localToGlobal(new Point(viewPort.width, viewPort.height));
 		var rectangle:Rectangle = new Rectangle(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y);
@@ -73,24 +63,14 @@
 			rectangle = new Rectangle(rectangle.x*scale, rectangle.y*scale, rectangle.width*scale, rectangle.height*scale);
 		}
 		if (rectangle.width > 0 && rectangle.height > 0) webView.viewPort = rectangle;
-		positionCount++;
-		if (positionCount <= 3 || String(rectangle) != lastRect) log("pos#" + positionCount + " " + (event ? event.type : "callLater") + " " + rectangle + " vp=" + webView.viewPort);
-		lastRect = String(rectangle);
-		} catch (e:Error) { log("position error " + e.errorID + " " + e.message); }
 	}
 
-	/** Display scaling factor. Stage.contentsScaleFactor is hidden from SWF version 11, so fall back to the screen DPI. */
+	/** Display scaling factor. Stage.contentsScaleFactor isn't available to SWF version 11, but Screen bounds are in pixels while Capabilities.screenResolutionX is scaled. */
 	private function scaleFactor():Number {
-		try { return Number(Object(stage)["contentsScaleFactor"]); } catch (e:Error) {}
-		var screenWidth:Number = Screen.mainScreen.bounds.width;
-		if (screenWidth > 0 && Capabilities.screenResolutionX > screenWidth) return Capabilities.screenResolutionX / screenWidth;
-		return Capabilities.screenDPI / 96;
+		var scaledWidth:Number = Capabilities.screenResolutionX;
+		var pixelWidth:Number = Screen.mainScreen.bounds.width;
+		return (scaledWidth > 0 && pixelWidth > scaledWidth) ? pixelWidth / scaledWidth : 1;
 	}
-
-	private var positionCount:int = 0;
-	private var lastRect:String = "";
-	[Bindable] private var diagText:String = "";
-	private function log(s:String):void { diagText += s + "\n"; }
 
 	private function openInBrowser():void {
 		navigateToURL(new URLRequest(HELP_URL), "_blank");
@@ -139,7 +119,6 @@
     <mx:VBox>
       <mx:Label text="Version: {application.version} Build: {application.build_date}" />
       <mx:Label text="Locale: {locale}" />
-      <mx:TextArea text="{diagText}" width="420" height="90" editable="false" fontSize="9" />
     </mx:VBox>
     <mx:Spacer width="100%"/>
     <mx:Button label="Open in browser" click="openInBrowser();" styleName="titleWindowButton" />
