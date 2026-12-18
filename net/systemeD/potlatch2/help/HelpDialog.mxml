@@ -16,6 +16,8 @@
 	import flash.net.URLRequest;
 	import flash.media.StageWebView;
 	import flash.geom.Rectangle;
+	import flash.geom.Point;
+	import flash.display.Screen;
 	import mx.events.FlexEvent;
 	import mx.events.MoveEvent;
 	import flash.system.Capabilities;
@@ -49,7 +51,7 @@
 		webView.addEventListener(Event.COMPLETE, function(e:Event):void { log("complete " + webView.location); });
 		webView.addEventListener(ErrorEvent.ERROR, function(e:ErrorEvent):void { log("error " + e.errorID + " " + e.text); });
 		webView.addEventListener(LocationChangeEvent.LOCATION_CHANGING, function(e:LocationChangeEvent):void { log("changing " + e.location); });
-		log("supported=" + StageWebView.isSupported + " os=" + Capabilities.os + " scale=" + scaleFactor() + " dpi=" + Capabilities.screenDPI + " stage=" + stage.stageWidth + "x" + stage.stageHeight + " window=" + stage.nativeWindow.width + "x" + stage.nativeWindow.height);
+		log("supported=" + StageWebView.isSupported + " os=" + Capabilities.os + " scale=" + scaleFactor() + " dpi=" + Capabilities.screenDPI + " stage=" + stage.stageWidth + "x" + stage.stageHeight + " window=" + stage.nativeWindow.width + "x" + stage.nativeWindow.height + " screenRes=" + Capabilities.screenResolutionX + "x" + Capabilities.screenResolutionY + " mainScreen=" + Screen.mainScreen.bounds + " fullScreen=" + stage.fullScreenWidth + "x" + stage.fullScreenHeight);
 		webView.stage = stage;
 		webView.loadURL(HELP_URL);
 		addEventListener(FlexEvent.UPDATE_COMPLETE, positionWebView);
@@ -62,7 +64,9 @@
 	private function positionWebView(event:Event=null):void {
 		if (!webView) return;
 		try {
-		var rectangle:Rectangle = viewPort.getBounds(stage);
+		var topLeft:Point = viewPort.localToGlobal(new Point(0, 0));
+		var bottomRight:Point = viewPort.localToGlobal(new Point(viewPort.width, viewPort.height));
+		var rectangle:Rectangle = new Rectangle(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y);
 		// on Windows the viewport is in window pixels, while stage coordinates are scaled down by the display scaling factor
 		if (Capabilities.os.indexOf("Windows")==0) {
 			var scale:Number = scaleFactor();
@@ -78,6 +82,8 @@
 	/** Display scaling factor. Stage.contentsScaleFactor is hidden from SWF version 11, so fall back to the screen DPI. */
 	private function scaleFactor():Number {
 		try { return Number(Object(stage)["contentsScaleFactor"]); } catch (e:Error) {}
+		var screenWidth:Number = Screen.mainScreen.bounds.width;
+		if (screenWidth > 0 && Capabilities.screenResolutionX > screenWidth) return Capabilities.screenResolutionX / screenWidth;
 		return Capabilities.screenDPI / 96;
 	}
 
