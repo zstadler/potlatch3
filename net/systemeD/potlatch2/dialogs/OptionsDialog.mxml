@@ -153,6 +153,8 @@
 	
 	private function doLogout():void {
 		conn.deleteAccessToken();
+		SharedObject.getLocal("oauth2_access_token","/").clear();
+		userState.setProperty("osm_logout",true); flush();
 		logout.enabled = false;
 	}
 	

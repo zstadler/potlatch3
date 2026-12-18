@@ -18,6 +18,7 @@
 	import flash.geom.Rectangle;
 	import flash.geom.Point;
 	import mx.events.MoveEvent;
+	import mx.events.FlexEvent;
 	import flash.system.Capabilities;
 
 	[Bindable] private var application:Object = FlexGlobals.topLevelApplication;
@@ -41,6 +42,7 @@
 		webView.loadURL("https://www.systemed.net/potlatch/help/index.html");
 		addEventListener(Event.RENDER, positionWebView);
 		addEventListener(MoveEvent.MOVE, positionWebView);
+		viewPort.addEventListener(FlexEvent.UPDATE_COMPLETE, positionWebView);
     }
 
 	/** Places the web view over the dialog body. */
