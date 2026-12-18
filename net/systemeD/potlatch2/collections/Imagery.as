@@ -125,12 +125,12 @@ package net.systemeD.potlatch2.collections {
 			return sources;
 		}
 
-		/** Save the name and URL of every user-added source, so they are available after a restart. */
+		/** Save the name and URL of every user-added source that has a URL, so they are available after a restart. */
 		public function saveCustomSources():void {
 			if (!_loaded) return;
 			var sources:Array=[];
 			for each (var bg:Object in collection) {
-				if (bg.userDefined) { sources.push({ name: String(bg.name), url: String(bg.url) }); }
+				if (bg.userDefined && bg.url && bg.url!='(new URL)') { sources.push({ name: String(bg.name), url: String(bg.url) }); }
 			}
 			var obj:SharedObject=SharedObject.getLocal("user_state","/");
 			obj.setProperty('custom_imagery',sources);
