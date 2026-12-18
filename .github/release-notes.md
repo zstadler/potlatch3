@@ -11,12 +11,13 @@ Unfortunately AIR limitations mean that Potlatch 3 is not available for Linux.
 - **OAuth2 login** to OpenStreetMap (official 3.1, June 2024)
 - **Mapbox API key** - stored once under Options > Imagery, enables the Mapbox Satellite background (3.1.1)
 - **Thunderforest API key** - stored once, enables its three backgrounds (3.1.1)
+- **Custom backgrounds are remembered** - sources added under Background > Edit... are kept after Potlatch restarts (3.2.0)
 
 ### Fixes
 - Help window displays correctly with Windows display scaling above 100% (3.1.2)
 
 ## New in this release
-- Help window displays correctly with Windows display scaling above 100%
+- Custom background imagery sources you add under Background > Edit... are kept after Potlatch restarts
 
 ## Verify
 SHA-256 of `{AIR_FILE}`:

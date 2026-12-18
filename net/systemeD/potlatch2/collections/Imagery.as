@@ -28,6 +28,7 @@ package net.systemeD.potlatch2.collections {
 
 		public var collection:Array=[];
 		private var _selected:Object={};
+		private var _loaded:Boolean=false;
 
 		/* Load catalogue file */
 
@@ -59,6 +60,7 @@ package net.systemeD.potlatch2.collections {
             var backgroundSet:Boolean = false;
 			collection.unshift({ name: "None", url: "" });
 			for each (bg in AdditionalImagery.SOURCES) { collection.push(bg); }
+			for each (bg in loadCustomSources()) { collection.push(bg); }
 
 			// Is a set already chosen? (default to Bing if not)
 			_selected=null;
@@ -81,6 +83,7 @@ package net.systemeD.potlatch2.collections {
 				}
 			});
 			if (saved.name && !_selected) { collection.push(saved); _selected=saved; }
+			_loaded=true;
 			if (_selected) dispatchEvent(new CollectionEvent(CollectionEvent.SELECT, _selected));
 			dispatchEvent(new Event("imageryLoaded"));
 			dispatchEvent(new Event("collection_changed"));
@@ -110,6 +113,28 @@ package net.systemeD.potlatch2.collections {
 			default xml namespace = new Namespace("");
 			bg.attribution.providers=providers;
 			dispatchEvent(new Event("refreshAttribution"));
+		}
+
+		/** User-added sources saved by saveCustomSources. */
+		private function loadCustomSources():Array {
+			var sources:Array=[];
+			var saved:Array=SharedObject.getLocal("user_state","/").data['custom_imagery'] as Array;
+			for each (var item:Object in saved) {
+				if (item && item.url) { sources.push({ name: String(item.name), url: String(item.url), userDefined: true }); }
+			}
+			return sources;
+		}
+
+		/** Save the name and URL of every user-added source, so they are available after a restart. */
+		public function saveCustomSources():void {
+			if (!_loaded) return;
+			var sources:Array=[];
+			for each (var bg:Object in collection) {
+				if (bg.userDefined) { sources.push({ name: String(bg.name), url: String(bg.url) }); }
+			}
+			var obj:SharedObject=SharedObject.getLocal("user_state","/");
+			obj.setProperty('custom_imagery',sources);
+			try { obj.flush(); } catch (e:Error) {}
 		}
 
 		public function get selected():Object { return _selected; }
