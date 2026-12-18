@@ -2,11 +2,18 @@ name: Build Potlatch Dev
 
 on:
   workflow_dispatch:
+    inputs:
+      prepare_release:
+        description: "Prepare a GitHub Release for the version in potlatch2-app.xml"
+        type: boolean
+        default: false
+      draft:
+        description: "Leave the release as a draft to review and publish"
+        type: boolean
+        default: true
   push:
     branches-ignore:
       - master
-  release:
-    types: [published]
 
 jobs:
   build:
@@ -16,6 +23,19 @@ jobs:
       statuses: write
     steps:
       - uses: actions/checkout@v6
+
+      - name: Check the release version
+        if: inputs.prepare_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's#.*<versionNumber>\(.*\)</versionNumber>.*#\1#p' potlatch2-app.xml)
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::Release v$VERSION already exists; raise versionNumber in potlatch2-app.xml first"
+            exit 1
+          fi
+          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
+          echo "AIR_FILE=Potlatch-Dev-v$VERSION.air" >> "$GITHUB_ENV"
 
       - uses: joshtynjala/setup-apache-flex-action@v2.3.0
         with:
@@ -81,11 +101,11 @@ jobs:
             -f description="Download the Potlatch Dev installer" -f target_url="$ARTIFACT_URL"
 
       - name: Scan the installer on VirusTotal
-        if: github.event_name == 'release'
+        if: inputs.prepare_release
         env:
           VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
-          AIR_FILE: Potlatch-Dev-${{ github.ref_name }}.air
         run: |
+          cp "Potlatch-Dev-${GITHUB_REF_NAME}.air" "$AIR_FILE"
           SHA256=$(sha256sum "$AIR_FILE" | cut -d' ' -f1)
           echo "SHA256=$SHA256" >> "$GITHUB_ENV"
           if [ -z "$VIRUSTOTAL_API_KEY" ]; then
@@ -109,29 +129,24 @@ jobs:
           if [ "$(echo "$RESULT" | jq -r .data.attributes.status)" = completed ]; then
             FLAGGED=$(echo "$RESULT" | jq '.data.attributes.stats | .malicious + .suspicious')
             ENGINES=$(echo "$RESULT" | jq '.data.attributes.stats | .malicious + .suspicious + .undetected + .harmless')
-            echo "VIRUSTOTAL=[VirusTotal scan report](${REPORT}): flagged by ${FLAGGED} of ${ENGINES} engines when published." >> "$GITHUB_ENV"
+            echo "VIRUSTOTAL=[VirusTotal scan report](${REPORT}): flagged by ${FLAGGED} of ${ENGINES} engines when released." >> "$GITHUB_ENV"
           else
             echo "::warning::VirusTotal analysis did not complete in time"
             echo "VIRUSTOTAL=[VirusTotal scan report](${REPORT})" >> "$GITHUB_ENV"
           fi
 
-      - name: Attach the installer and fill the release description from the release notes
-        if: github.event_name == 'release'
+      - name: Create the GitHub Release with the installer and the release notes as its description
+        if: inputs.prepare_release
         env:
           GH_TOKEN: ${{ github.token }}
-          AIR_FILE: Potlatch-Dev-${{ github.ref_name }}.air
-          NEW: ${{ github.event.release.body }}
+          DRAFT: ${{ inputs.draft }}
         run: |
           python3 - > "$RUNNER_TEMP/description.md" <<'PY'
           import os
           notes = open('.github/release-notes.md').read()
-          new = os.environ['NEW']
-          # a re-run finds the description already filled in, so keep only its "New in this release" section
-          if '## New in this release' in new:
-            new = new.split('## New in this release')[1].split('## Verify')[0]
           for key in ('AIR_FILE', 'SHA256', 'VIRUSTOTAL'):
             notes = notes.replace('{' + key + '}', os.environ[key])
-          print(notes.replace('{NEW}', new.strip() or '- Maintenance build'), end='')
+          print(notes, end='')
           PY
-          gh release upload "$GITHUB_REF_NAME" "$AIR_FILE" --repo "$GITHUB_REPOSITORY" --clobber
-          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/description.md"
+          gh release create "$TAG" "$AIR_FILE" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Potlatch Dev ${TAG#v}" --notes-file "$RUNNER_TEMP/description.md" $([ "$DRAFT" = true ] && echo --draft)
