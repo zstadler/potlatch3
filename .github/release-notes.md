@@ -16,7 +16,7 @@ Linux is not supported, due to AIR limitations.
 - Help window displays correctly with Windows display scaling above 100% (3.1.2)
 
 ## New in this release
-{NEW}
+- Help window displays correctly with Windows display scaling above 100%
 
 ## Verify
 SHA-256 of `{AIR_FILE}`:
