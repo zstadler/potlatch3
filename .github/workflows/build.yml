@@ -80,19 +80,58 @@ jobs:
             -f state=success -f context="Potlatch Dev .air" \
             -f description="Download the Potlatch Dev installer" -f target_url="$ARTIFACT_URL"
 
-      - name: Attach the installer to the GitHub Release
+      - name: Scan the installer on VirusTotal
+        if: github.event_name == 'release'
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          AIR_FILE: Potlatch-Dev-${{ github.ref_name }}.air
+        run: |
+          SHA256=$(sha256sum "$AIR_FILE" | cut -d' ' -f1)
+          echo "SHA256=$SHA256" >> "$GITHUB_ENV"
+          if [ -z "$VIRUSTOTAL_API_KEY" ]; then
+            echo "::warning::VIRUSTOTAL_API_KEY secret is missing; the release notes will not link a scan report"
+            echo "VIRUSTOTAL=You can check the file on [VirusTotal](https://www.virustotal.com)." >> "$GITHUB_ENV"
+            exit 0
+          fi
+          ANALYSIS=$(curl -sf -H "x-apikey: $VIRUSTOTAL_API_KEY" -F "file=@$AIR_FILE" https://www.virustotal.com/api/v3/files | jq -r .data.id || true)
+          if [ -z "$ANALYSIS" ]; then
+            echo "::warning::VirusTotal upload failed"
+            echo "VIRUSTOTAL=You can check the file on [VirusTotal](https://www.virustotal.com)." >> "$GITHUB_ENV"
+            exit 0
+          fi
+          # the free API allows 4 requests a minute, so poll every 30 seconds for up to 15 minutes
+          for i in $(seq 30); do
+            sleep 30
+            RESULT=$(curl -sf -H "x-apikey: $VIRUSTOTAL_API_KEY" "https://www.virustotal.com/api/v3/analyses/$ANALYSIS" || true)
+            [ "$(echo "$RESULT" | jq -r .data.attributes.status)" = completed ] && break
+          done
+          REPORT="https://www.virustotal.com/gui/file/$SHA256"
+          if [ "$(echo "$RESULT" | jq -r .data.attributes.status)" = completed ]; then
+            FLAGGED=$(echo "$RESULT" | jq '.data.attributes.stats | .malicious + .suspicious')
+            ENGINES=$(echo "$RESULT" | jq '.data.attributes.stats | .malicious + .suspicious + .undetected + .harmless')
+            echo "VIRUSTOTAL=[VirusTotal scan report](${REPORT}): flagged by ${FLAGGED} of ${ENGINES} engines when published." >> "$GITHUB_ENV"
+          else
+            echo "::warning::VirusTotal analysis did not complete in time"
+            echo "VIRUSTOTAL=[VirusTotal scan report](${REPORT})" >> "$GITHUB_ENV"
+          fi
+
+      - name: Attach the installer and release notes to the GitHub Release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
           AIR_FILE: Potlatch-Dev-${{ github.ref_name }}.air
+          NEW: ${{ github.event.release.body }}
         run: |
-          SHA256=$(sha256sum "$AIR_FILE" | cut -d' ' -f1)
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/notes.md"
-          printf '%s\n' \
-            "" \
-            "Installs as **Potlatch Dev**, alongside the official Potlatch. Requires the Adobe AIR runtime." \
-            "" \
-            "SHA-256 of \`$AIR_FILE\`:" \
-            "\`\`\`" "$SHA256" "\`\`\`" >> "$RUNNER_TEMP/notes.md"
+          python3 - > "$RUNNER_TEMP/notes.md" <<'PY'
+          import os
+          notes = open('.github/release-notes.md').read()
+          new = os.environ['NEW']
+          # a re-run finds the notes already filled in, so keep only their "New in this release" section
+          if '## New in this release' in new:
+            new = new.split('## New in this release')[1].split('## Verify')[0]
+          for key in ('AIR_FILE', 'SHA256', 'VIRUSTOTAL'):
+            notes = notes.replace('{' + key + '}', os.environ[key])
+          print(notes.replace('{NEW}', new.strip() or '- Maintenance build'), end='')
+          PY
           gh release upload "$GITHUB_REF_NAME" "$AIR_FILE" --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
