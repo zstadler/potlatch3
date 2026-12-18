@@ -15,9 +15,13 @@ Unfortunately AIR limitations mean that Potlatch 3 is not available for Linux.
 
 ### Fixes
 - Help window displays correctly with Windows display scaling above 100% (3.1.2)
+- Sign-in window displays correctly with Windows display scaling above 100% (3.2.1)
+- After logging out, you can sign in as a different OpenStreetMap user (3.2.1)
 
 ## New in this release
-- Custom background imagery sources you add under Background > Edit... are kept after Potlatch restarts
+- Sign-in window displays correctly with Windows display scaling above 100%
+- After logging out, you can sign in as a different OpenStreetMap user
+- Help window follows display scaling changes without restarting Potlatch
 
 ## Verify
 SHA-256 of `{AIR_FILE}`:

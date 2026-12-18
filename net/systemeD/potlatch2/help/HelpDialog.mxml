@@ -43,6 +43,7 @@
 		addEventListener(Event.RENDER, positionWebView);
 		addEventListener(MoveEvent.MOVE, positionWebView);
 		viewPort.addEventListener(FlexEvent.UPDATE_COMPLETE, positionWebView);
+		webView.addEventListener(Event.COMPLETE, positionWebView);
     }
 
 	/** Places the web view over the dialog body. */
