@@ -5,12 +5,14 @@ on:
   push:
     branches-ignore:
       - master
+    tags:
+      - "v*"
 
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       statuses: write
     steps:
       - uses: actions/checkout@v6
@@ -77,3 +79,18 @@ jobs:
           gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
             -f state=success -f context="Potlatch Dev .air" \
             -f description="Download the Potlatch Dev installer" -f target_url="$ARTIFACT_URL"
+
+      - name: Publish a GitHub Release for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AIR_FILE: Potlatch-Dev-${{ github.ref_name }}.air
+        run: |
+          SHA256=$(sha256sum "$AIR_FILE" | cut -d' ' -f1)
+          printf '%s\n' \
+            "Installs as **Potlatch Dev**, alongside the official Potlatch. Requires the Adobe AIR runtime." \
+            "" \
+            "SHA-256 of \`$AIR_FILE\`:" \
+            "\`\`\`" "$SHA256" "\`\`\`" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" "$AIR_FILE" --repo "$GITHUB_REPOSITORY" \
+            --title "Potlatch Dev ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
