@@ -39,6 +39,12 @@
 
         ss.parseCSS(hoverStyles);
 		// mx:HTML is rendered by a native web view whose position can't be corrected for Windows display scaling, so use StageWebView directly
+		log("init stage=" + (stage != null) + " appStage=" + (application.stage != null));
+		if (stage) setupWebView(); else addEventListener(Event.ADDED_TO_STAGE, setupWebView);
+    }
+
+	private function setupWebView(event:Event=null):void {
+		try {
 		webView = new StageWebView(true);
 		webView.addEventListener(Event.COMPLETE, function(e:Event):void { log("complete " + webView.location); });
 		webView.addEventListener(ErrorEvent.ERROR, function(e:ErrorEvent):void { log("error " + e.errorID + " " + e.text); });
@@ -50,10 +56,12 @@
 		addEventListener(MoveEvent.MOVE, positionWebView);
 		addEventListener(Event.RENDER, positionWebView);
 		callLater(positionWebView);
-    }
+		} catch (e:Error) { log("setup error " + e.errorID + " " + e.message); }
+	}
 
 	private function positionWebView(event:Event=null):void {
 		if (!webView) return;
+		try {
 		var rectangle:Rectangle = viewPort.getBounds(stage);
 		// on Windows the viewport is in window pixels, while stage coordinates are scaled down by the display scaling factor
 		if (Capabilities.os.indexOf("Windows")==0) {
@@ -64,6 +72,7 @@
 		positionCount++;
 		if (positionCount <= 3 || String(rectangle) != lastRect) log("pos#" + positionCount + " " + (event ? event.type : "callLater") + " " + rectangle + " vp=" + webView.viewPort);
 		lastRect = String(rectangle);
+		} catch (e:Error) { log("position error " + e.errorID + " " + e.message); }
 	}
 
 	private var positionCount:int = 0;
