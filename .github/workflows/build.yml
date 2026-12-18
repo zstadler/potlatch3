@@ -5,8 +5,8 @@ on:
   push:
     branches-ignore:
       - master
-    tags:
-      - "v*"
+  release:
+    types: [published]
 
 jobs:
   build:
@@ -80,17 +80,19 @@ jobs:
             -f state=success -f context="Potlatch Dev .air" \
             -f description="Download the Potlatch Dev installer" -f target_url="$ARTIFACT_URL"
 
-      - name: Publish a GitHub Release for version tags
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach the installer to the GitHub Release
+        if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
           AIR_FILE: Potlatch-Dev-${{ github.ref_name }}.air
         run: |
           SHA256=$(sha256sum "$AIR_FILE" | cut -d' ' -f1)
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/notes.md"
           printf '%s\n' \
+            "" \
             "Installs as **Potlatch Dev**, alongside the official Potlatch. Requires the Adobe AIR runtime." \
             "" \
             "SHA-256 of \`$AIR_FILE\`:" \
-            "\`\`\`" "$SHA256" "\`\`\`" > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" "$AIR_FILE" --repo "$GITHUB_REPOSITORY" \
-            --title "Potlatch Dev ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+            "\`\`\`" "$SHA256" "\`\`\`" >> "$RUNNER_TEMP/notes.md"
+          gh release upload "$GITHUB_REF_NAME" "$AIR_FILE" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
