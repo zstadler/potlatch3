@@ -2,13 +2,12 @@ name: Build Potlatch Dev
 
 on:
   workflow_dispatch:
+  workflow_call:
     inputs:
       prepare_release:
-        description: "Prepare a GitHub Release for the version in potlatch2-app.xml"
         type: boolean
         default: false
       draft:
-        description: "Leave the release as a draft to review and publish"
         type: boolean
         default: true
   push:

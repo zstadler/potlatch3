@@ -1,0 +1,20 @@
+name: Release Potlatch Dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "Leave the release as a draft to review and publish"
+        type: boolean
+        default: true
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      statuses: write
+    uses: ./.github/workflows/build.yml
+    with:
+      prepare_release: true
+      draft: ${{ inputs.draft }}
+    secrets: inherit
