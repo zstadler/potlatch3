@@ -49,7 +49,7 @@
 		webView.addEventListener(Event.COMPLETE, function(e:Event):void { log("complete " + webView.location); });
 		webView.addEventListener(ErrorEvent.ERROR, function(e:ErrorEvent):void { log("error " + e.errorID + " " + e.text); });
 		webView.addEventListener(LocationChangeEvent.LOCATION_CHANGING, function(e:LocationChangeEvent):void { log("changing " + e.location); });
-		log("supported=" + StageWebView.isSupported + " os=" + Capabilities.os + " scale=" + stage.contentsScaleFactor + " stage=" + stage.stageWidth + "x" + stage.stageHeight);
+		log("supported=" + StageWebView.isSupported + " os=" + Capabilities.os + " scale=" + scaleFactor() + " dpi=" + Capabilities.screenDPI + " stage=" + stage.stageWidth + "x" + stage.stageHeight + " window=" + stage.nativeWindow.width + "x" + stage.nativeWindow.height);
 		webView.stage = stage;
 		webView.loadURL(HELP_URL);
 		addEventListener(FlexEvent.UPDATE_COMPLETE, positionWebView);
@@ -65,7 +65,7 @@
 		var rectangle:Rectangle = viewPort.getBounds(stage);
 		// on Windows the viewport is in window pixels, while stage coordinates are scaled down by the display scaling factor
 		if (Capabilities.os.indexOf("Windows")==0) {
-			var scale:Number = stage.contentsScaleFactor;
+			var scale:Number = scaleFactor();
 			rectangle = new Rectangle(rectangle.x*scale, rectangle.y*scale, rectangle.width*scale, rectangle.height*scale);
 		}
 		if (rectangle.width > 0 && rectangle.height > 0) webView.viewPort = rectangle;
@@ -73,6 +73,12 @@
 		if (positionCount <= 3 || String(rectangle) != lastRect) log("pos#" + positionCount + " " + (event ? event.type : "callLater") + " " + rectangle + " vp=" + webView.viewPort);
 		lastRect = String(rectangle);
 		} catch (e:Error) { log("position error " + e.errorID + " " + e.message); }
+	}
+
+	/** Display scaling factor. Stage.contentsScaleFactor is hidden from SWF version 11, so fall back to the screen DPI. */
+	private function scaleFactor():Number {
+		try { return Number(Object(stage)["contentsScaleFactor"]); } catch (e:Error) {}
+		return Capabilities.screenDPI / 96;
 	}
 
 	private var positionCount:int = 0;
