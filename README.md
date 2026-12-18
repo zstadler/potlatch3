@@ -4,7 +4,7 @@ Potlatch is an intermediate-level editor for OpenStreetMap. It's simple to use w
 
 From 2010 to 2020, Potlatch (version 2) was available as an online editor on openstreetmap.org via the Flash Player. Version 3 is a port to run under the desktop AIR environment. Potlatch will run on Mac and Windows as a standalone app or using the AIR runtime; Linux compatibility is under investigation.
 
-If you just want to run Potlatch, go to https://www.systemed.net/potlatch/download/ . This repository is for people interested in developing it, and for reporting issues.
+If you just want to run Potlatch, go to https://zstadler.github.io/potlatch3/ . This repository is for people interested in developing it, and for reporting issues.
 
 ## Building Potlatch
 

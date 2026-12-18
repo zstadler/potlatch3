@@ -2,9 +2,11 @@ name: Build Potlatch Dev
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches-ignore:
       - master
+  pull_request:
 
 jobs:
   build:
@@ -54,21 +56,25 @@ jobs:
           fi
 
       - name: Package Potlatch Dev
+        env:
+          BRANCH: ${{ github.event_name == 'pull_request' && 'installer' || github.ref_name }}
         run: |
           sed -e 's#<id>net.systemed.potlatch</id>#<id>net.systemed.potlatch.dev</id>#' \
               -e 's#<filename>Potlatch</filename>#<filename>Potlatch Dev</filename>\n\t<name>Potlatch Dev</name>#' \
               potlatch2-app.xml > "$RUNNER_TEMP/potlatch-dev-app.xml"
           adt -package -storetype pkcs12 -keystore "$RUNNER_TEMP/cert.p12" -storepass "$CERT_PASSWORD" \
-              Potlatch-Dev.air "$RUNNER_TEMP/potlatch-dev-app.xml" resources embedded fonts
+              "Potlatch-Dev-${BRANCH}.air" "$RUNNER_TEMP/potlatch-dev-app.xml" resources embedded fonts
           rm -f "$RUNNER_TEMP/cert.p12"
 
-      - uses: actions/upload-artifact@v6
+      # Uploaded unzipped: browsers send .zip downloads to reputation checks, but not .air files
+      - uses: actions/upload-artifact@v7
         id: upload
         with:
-          name: Potlatch-Dev-${{ github.ref_name }}
-          path: Potlatch-Dev.air
+          path: Potlatch-Dev-${{ github.event_name == 'pull_request' && 'installer' || github.ref_name }}.air
+          archive: false
 
       - name: Link the artifact from the commit status
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}

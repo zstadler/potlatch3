@@ -46,8 +46,10 @@
     import mx.core.Application;
     import mx.core.FlexGlobals;
 	import mx.collections.ArrayCollection;
+	import mx.events.CollectionEvent;
 	import spark.components.List;
 	import net.systemeD.potlatch2.FunctionKeyManager;
+	import net.systemeD.potlatch2.collections.Imagery;
 
 	[Bindable] public var dataCollection:ArrayCollection;
 	private var menu:List;
@@ -58,14 +60,20 @@
 		this.menu=menu;
 		collection=source;
 		dataCollection = source.getCollection();
+		dataCollection.addEventListener(CollectionEvent.COLLECTION_CHANGE, saveSources);
         PopUpManager.addPopUp(this, Application(FlexGlobals.topLevelApplication), true);
         PopUpManager.centerPopUp(this);
         this.addEventListener(CloseEvent.CLOSE, backgroundDialog_close);
     }
     
     private function backgroundDialog_close(evt:CloseEvent):void {
+        saveSources();
         PopUpManager.removePopUp(this);
     }
+
+	private function saveSources(event:CollectionEvent=null):void {
+		if (collection is Imagery) { Imagery(collection).saveCustomSources(); }
+	}
 
 	private function addNewSource():void {
 		dataCollection.addItemAt( {name:'(new name)',url:'(new URL)',userDefined:true} , dataCollection.length);

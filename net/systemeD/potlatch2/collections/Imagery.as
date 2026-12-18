@@ -28,6 +28,7 @@ package net.systemeD.potlatch2.collections {
 
 		public var collection:Array=[];
 		private var _selected:Object={};
+		private var _loaded:Boolean=false;
 
 		/* Load catalogue file */
 
@@ -59,6 +60,7 @@ package net.systemeD.potlatch2.collections {
             var backgroundSet:Boolean = false;
 			collection.unshift({ name: "None", url: "" });
 			for each (bg in AdditionalImagery.SOURCES) { collection.push(bg); }
+			for each (bg in loadCustomSources()) { collection.push(bg); }
 
 			// Is a set already chosen? (default to Bing if not)
 			_selected=null;
@@ -81,6 +83,7 @@ package net.systemeD.potlatch2.collections {
 				}
 			});
 			if (saved.name && !_selected) { collection.push(saved); _selected=saved; }
+			_loaded=true;
 			if (_selected) dispatchEvent(new CollectionEvent(CollectionEvent.SELECT, _selected));
 			dispatchEvent(new Event("imageryLoaded"));
 			dispatchEvent(new Event("collection_changed"));
@@ -110,6 +113,28 @@ package net.systemeD.potlatch2.collections {
 			default xml namespace = new Namespace("");
 			bg.attribution.providers=providers;
 			dispatchEvent(new Event("refreshAttribution"));
+		}
+
+		/** User-added sources saved by saveCustomSources. */
+		private function loadCustomSources():Array {
+			var sources:Array=[];
+			var saved:Array=SharedObject.getLocal("user_state","/").data['custom_imagery'] as Array;
+			for each (var item:Object in saved) {
+				if (item && item.url) { sources.push({ name: String(item.name), url: String(item.url), userDefined: true }); }
+			}
+			return sources;
+		}
+
+		/** Save the name and URL of every user-added source that has a URL, so they are available after a restart. */
+		public function saveCustomSources():void {
+			if (!_loaded) return;
+			var sources:Array=[];
+			for each (var bg:Object in collection) {
+				if (bg.userDefined && bg.url && bg.url!='(new URL)') { sources.push({ name: String(bg.name), url: String(bg.url) }); }
+			}
+			var obj:SharedObject=SharedObject.getLocal("user_state","/");
+			obj.setProperty('custom_imagery',sources);
+			try { obj.flush(); } catch (e:Error) {}
 		}
 
 		public function get selected():Object { return _selected; }
@@ -153,7 +178,7 @@ package net.systemeD.potlatch2.collections {
 					}
 				} else if (!bg.type || bg.type=='tms' || bg.type=='bing') {
 					// if there's no bbox (i.e. global set) and default is set, include it
-					if (bg.name=='None' || bg.default || bg.userDefined) { available.push(bg); }
+					if (bg.name=='None' || bg.default || bg.userDefined || hasApiKey(bg)) { available.push(bg); }
 				}
 			}
 			available.sort(function(a:Object,b:Object):int {
@@ -164,6 +189,20 @@ package net.systemeD.potlatch2.collections {
 				return 0;
 			});
 			return new ArrayCollection(available);
+		}
+
+		/** Name of the user_state property holding the API key for a tile URL, or null if none is supported. */
+		public static function apiKeyName(url:String):String {
+			if (url.indexOf('.mapbox.com/')>-1) return 'mapbox_apikey';
+			if (url.indexOf('.thunderforest.com/')>-1) return 'thunderforest_apikey';
+			return null;
+		}
+
+		/** Whether a background's tile URL needs an API key that the user has stored. */
+		private function hasApiKey(bg:Object):Boolean {
+			var url:String=String(bg.url);
+			var keyName:String=apiKeyName(url);
+			return keyName!=null && url.indexOf('{apikey}')>-1 && Boolean(SharedObject.getLocal("user_state","/").data[keyName]);
 		}
 
 		public function pointInPolygon(x:Number,y:Number,vertices:Array):Boolean {
