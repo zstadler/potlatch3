@@ -16,4 +16,7 @@
 		<image48x48>resources/desktop/p3_logo_48x48.png</image48x48> 
 		<image128x128>resources/desktop/p3_logo_128x128.png</image128x128> 
 	</icon> 
+	<windows>
+		<UseWebView2>true</UseWebView2>
+	</windows>
 </application>

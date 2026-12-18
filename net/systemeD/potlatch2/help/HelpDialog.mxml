@@ -5,7 +5,7 @@
         xmlns:help="net.systemeD.potlatch2.help.*"
         layout="vertical" showCloseButton="true"
         horizontalAlign="center" title="{getTitleText()}"
-        width="660" height="200"
+        width="660" height="500"
         verticalGap="0">
   <fx:Script><![CDATA[
     import mx.managers.PopUpManager;
@@ -14,9 +14,16 @@
     import mx.core.FlexGlobals;
     import net.systemeD.halcyon.Globals;
 	import flash.net.URLRequest;
+	import flash.media.StageWebView;
+	import flash.geom.Rectangle;
+	import mx.events.FlexEvent;
+	import mx.events.MoveEvent;
+	import flash.system.Capabilities;
 
 	[Bindable] private var application:Object = FlexGlobals.topLevelApplication;
 	[Bindable] private var locale:String = Globals.vars.locale;
+	private var webView:StageWebView;
+	private static const HELP_URL:String = "https://www.systemed.net/potlatch/help/index.html";
 
     /** Pops up a multi-tabbed help window in the middle of the screen, then remembers that the user has seen it. */
     public function init():void {
@@ -29,11 +36,34 @@
         obj.setProperty("help_shown","true");
 
         ss.parseCSS(hoverStyles);
+		// mx:HTML is rendered by a native web view whose position can't be corrected for Windows display scaling, so use StageWebView directly
+		webView = new StageWebView(true);
+		webView.stage = stage;
+		webView.loadURL(HELP_URL);
+		addEventListener(FlexEvent.UPDATE_COMPLETE, positionWebView);
+		addEventListener(MoveEvent.MOVE, positionWebView);
+		addEventListener(Event.RENDER, positionWebView);
+		callLater(positionWebView);
     }
 
-	// The help page opens in the system browser: mx:HTML and StageWebView don't display correctly when Windows display scaling is above 100%
+	private function positionWebView(event:Event=null):void {
+		if (!webView) return;
+		var rectangle:Rectangle = viewPort.getBounds(stage);
+		// on Windows the viewport is in window pixels, while stage coordinates are scaled down by the display scaling factor
+		if (Capabilities.os.indexOf("Windows")==0) {
+			var scale:Number = stage.contentsScaleFactor;
+			rectangle = new Rectangle(rectangle.x*scale, rectangle.y*scale, rectangle.width*scale, rectangle.height*scale);
+		}
+		if (rectangle.width > 0 && rectangle.height > 0) webView.viewPort = rectangle;
+	}
+
 	private function openInBrowser():void {
-		navigateToURL(new URLRequest("https://www.systemed.net/potlatch/help/index.html"), "_blank");
+		navigateToURL(new URLRequest(HELP_URL), "_blank");
+	}
+
+	private function closeDialog():void {
+		if (webView) { webView.dispose(); webView = null; }
+		PopUpManager.removePopUp(this);
 	}
 
     // Styling the text within an mx:Text can't be done with the Flex style system. Instead the flash.text styleSheet system must be used
@@ -42,7 +72,7 @@
     private var ss:StyleSheet = new StyleSheet();
 
     private function helpDialog_close(evt:CloseEvent):void {
-        PopUpManager.removePopUp(this);
+        closeDialog();
     }
 
     private function getTitleText():String {
@@ -68,7 +98,7 @@
   ]]>
   </fx:Script>
 
-  <mx:Text width="100%" text="Click Open in browser to read the Potlatch help in your web browser." />
+  <mx:Canvas id="viewPort" width="100%" height="100%" />
 
   <mx:ControlBar>
     <mx:VBox>
@@ -77,7 +107,7 @@
     </mx:VBox>
     <mx:Spacer width="100%"/>
     <mx:Button label="Open in browser" click="openInBrowser();" styleName="titleWindowButton" />
-    <mx:Button label="Ok" click="PopUpManager.removePopUp(this);" styleName="titleWindowButton" />
+    <mx:Button label="Ok" click="closeDialog();" styleName="titleWindowButton" />
   </mx:ControlBar>
 
 </mx:TitleWindow>
