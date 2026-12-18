@@ -14,9 +14,18 @@
     import mx.core.FlexGlobals;
     import net.systemeD.halcyon.Globals;
 	import flash.net.URLRequest;
+	import flash.media.StageWebView;
+	import flash.geom.Rectangle;
+	import flash.geom.Point;
+	import flash.display.Screen;
+	import mx.events.FlexEvent;
+	import mx.events.MoveEvent;
+	import flash.system.Capabilities;
 
 	[Bindable] private var application:Object = FlexGlobals.topLevelApplication;
 	[Bindable] private var locale:String = Globals.vars.locale;
+	private var webView:StageWebView;
+	private static const HELP_URL:String = "https://www.systemed.net/potlatch/help/index.html";
 
     /** Pops up a multi-tabbed help window in the middle of the screen, then remembers that the user has seen it. */
     public function init():void {
@@ -29,8 +38,48 @@
         obj.setProperty("help_shown","true");
 
         ss.parseCSS(hoverStyles);
-		helpHTML.htmlLoader.load(new URLRequest("https://www.systemed.net/potlatch/help/index.html"));
+		// mx:HTML is rendered by a native web view whose position can't be corrected for Windows display scaling, so use StageWebView directly
+		if (stage) setupWebView(); else addEventListener(Event.ADDED_TO_STAGE, setupWebView);
     }
+
+	private function setupWebView(event:Event=null):void {
+		webView = new StageWebView(true);
+		webView.stage = stage;
+		webView.loadURL(HELP_URL);
+		addEventListener(FlexEvent.UPDATE_COMPLETE, positionWebView);
+		addEventListener(MoveEvent.MOVE, positionWebView);
+		addEventListener(Event.RENDER, positionWebView);
+		callLater(positionWebView);
+	}
+
+	private function positionWebView(event:Event=null):void {
+		if (!webView) return;
+		var topLeft:Point = viewPort.localToGlobal(new Point(0, 0));
+		var bottomRight:Point = viewPort.localToGlobal(new Point(viewPort.width, viewPort.height));
+		var rectangle:Rectangle = new Rectangle(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y);
+		// on Windows the viewport is in window pixels, while stage coordinates are scaled down by the display scaling factor
+		if (Capabilities.os.indexOf("Windows")==0) {
+			var scale:Number = scaleFactor();
+			rectangle = new Rectangle(rectangle.x*scale, rectangle.y*scale, rectangle.width*scale, rectangle.height*scale);
+		}
+		if (rectangle.width > 0 && rectangle.height > 0) webView.viewPort = rectangle;
+	}
+
+	/** Display scaling factor. Stage.contentsScaleFactor isn't available to SWF version 11, but Screen bounds are in pixels while Capabilities.screenResolutionX is scaled. */
+	private function scaleFactor():Number {
+		var scaledWidth:Number = Capabilities.screenResolutionX;
+		var pixelWidth:Number = Screen.mainScreen.bounds.width;
+		return (scaledWidth > 0 && pixelWidth > scaledWidth) ? pixelWidth / scaledWidth : 1;
+	}
+
+	private function openInBrowser():void {
+		navigateToURL(new URLRequest(HELP_URL), "_blank");
+	}
+
+	private function closeDialog():void {
+		if (webView) { webView.dispose(); webView = null; }
+		PopUpManager.removePopUp(this);
+	}
 
     // Styling the text within an mx:Text can't be done with the Flex style system. Instead the flash.text styleSheet system must be used
     // and the stylesheet applied to each mx:Text that requires it after its been initialized
@@ -38,7 +87,7 @@
     private var ss:StyleSheet = new StyleSheet();
 
     private function helpDialog_close(evt:CloseEvent):void {
-        PopUpManager.removePopUp(this);
+        closeDialog();
     }
 
     private function getTitleText():String {
@@ -64,7 +113,7 @@
   ]]>
   </fx:Script>
 
-  <mx:HTML id="helpHTML" width="100%" height="100%" />
+  <mx:Canvas id="viewPort" width="100%" height="100%" />
 
   <mx:ControlBar>
     <mx:VBox>
@@ -72,7 +121,8 @@
       <mx:Label text="Locale: {locale}" />
     </mx:VBox>
     <mx:Spacer width="100%"/>
-    <mx:Button label="Ok" click="PopUpManager.removePopUp(this);" styleName="titleWindowButton" />
+    <mx:Button label="Open in browser" click="openInBrowser();" styleName="titleWindowButton" />
+    <mx:Button label="Ok" click="closeDialog();" styleName="titleWindowButton" />
   </mx:ControlBar>
 
 </mx:TitleWindow>
