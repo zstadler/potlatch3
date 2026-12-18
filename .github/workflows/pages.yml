@@ -8,7 +8,7 @@ on:
       - .github/download-page.html
       - .github/workflows/pages.yml
   release:
-    types: [published]
+    types: [published, unpublished, deleted]
   workflow_run:
     workflows: [Release Potlatch Dev]
     types: [completed]
@@ -16,7 +16,7 @@ on:
 
 jobs:
   rerun:
-    # a published release runs on its tag, but GitHub Pages accepts deployments from the default branch only
+    # a release event runs on the release's tag, but GitHub Pages accepts deployments from the default branch only
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:
@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   publish:
-    if: github.event_name != 'release'
+    if: github.event_name != 'release' && github.event.workflow_run.conclusion != 'failure'
     runs-on: ubuntu-latest
     concurrency: pages
     permissions:
@@ -47,6 +47,10 @@ jobs:
           LATEST=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '
             [.tag_name, .published_at, (.assets[] | select(.name | endswith(".air")) | .browser_download_url)] | join(" ")')
           read -r TAG PUBLISHED AIR_URL <<< "$LATEST"
+          if [ "$(wc -w <<< "$AIR_URL")" -ne 1 ]; then
+            echo "::error::Release $TAG must have exactly one .air file"
+            exit 1
+          fi
           curl -fsSL --create-dirs --output-dir site -O "$AIR_URL"
           sed -e "s#{VERSION}#${TAG#v}#g" \
               -e "s#{AIR_FILE}#$(basename "$AIR_URL")#" \
