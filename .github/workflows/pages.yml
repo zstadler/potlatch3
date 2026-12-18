@@ -1,0 +1,59 @@
+name: Publish Potlatch Dev on GitHub Pages
+
+on:
+  workflow_run:
+    workflows: [Build Potlatch Dev]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency: pages
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      pages: write
+      statuses: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Collect the latest installer of each branch
+        run: |
+          BRANCHES=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/branches" --jq '.[].name')
+          for BRANCH in $BRANCHES; do
+            export BRANCH
+            # a pull request from a fork can upload an artifact with any name, so only this repository's own builds are used
+            LATEST=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=Potlatch-Dev-${BRANCH}.air&per_page=100" --jq '
+              [.artifacts[] | select(.expired | not)
+                | select(.workflow_run.head_repository_id == .workflow_run.repository_id and .workflow_run.head_branch == env.BRANCH)]
+              | max_by(.created_at) // empty | "\(.id) \(.workflow_run.head_sha)"')
+            [ -n "$LATEST" ] || continue
+            read -r ID SHA <<< "$LATEST"
+            mkdir -p "site/$SHA"
+            gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${ID}/zip" > "site/$SHA/Potlatch-Dev-${BRANCH}.air"
+          done
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - uses: actions/deploy-pages@v5
+        id: deployment
+
+      - name: Link the installers from the commit statuses
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          cd site
+          for FILE in */*.air; do
+            gh api "repos/${GITHUB_REPOSITORY}/statuses/${FILE%%/*}" \
+              -f state=success -f context="Potlatch Dev .air on GitHub Pages" \
+              -f description="Open the Potlatch Dev installer" -f target_url="${PAGE_URL}${FILE}"
+          done
