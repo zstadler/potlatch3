@@ -62,8 +62,23 @@
 			if (!connection) { waiting=true; return; }	// in case the connection hasn't been set yet
 			stageWebView.stage = stage;
 			
+			var scope:String = "read_prefs write_prefs write_api read_gpx write_gpx write_notes openid";
+			var authorizeURL:String = getAuthorizeURL();
+			var queryParams:Object = null;
+
+			// after logging out of Potlatch, log out of openstreetmap.org too, so that another user can sign in.
+			// The web view opens OSM's logout page, which returns to the authorisation page as its referer.
+			var userState:SharedObject = SharedObject.getLocal("user_state","/");
+			if (userState.data['osm_logout']) {
+				userState.setProperty("osm_logout", null);
+				try { userState.flush(); } catch (e:Error) {}
+				var authURL:String = new AuthorizationCodeGrant(null, getClientID(), getClientSecret(), getCallbackURL(), scope).getFullAuthUrl(authorizeURL);
+				queryParams = { referer: encodeURIComponent(authURL.split(" ").join("%20")) };
+				authorizeURL = authorizeURL.replace("/oauth2/authorize", "/logout");
+			}
+
 			var oauth2:OAuth2 = new OAuth2(
-				getAuthorizeURL(),
+				authorizeURL,
 				getAccessTokenURL(),
 				LogSetupLevel.WARN);
 			var grant:IGrantType = new AuthorizationCodeGrant(
@@ -71,18 +86,9 @@
 				getClientID(),
 				getClientSecret(),
 				getCallbackURL(),
-				"read_prefs write_prefs write_api read_gpx write_gpx write_notes openid");
+				scope, null, queryParams);
 			oauth2.addEventListener(GetAccessTokenEvent.TYPE, onGetAccessToken);
 			oauth2.getAccessToken(grant);
-
-			// after logging out of Potlatch, log out of openstreetmap.org too, so that another user can sign in
-			var userState:SharedObject = SharedObject.getLocal("user_state","/");
-			if (userState.data['osm_logout']) {
-				userState.setProperty("osm_logout", null);
-				try { userState.flush(); } catch (e:Error) {}
-				var authURL:String = AuthorizationCodeGrant(grant).getFullAuthUrl(getAuthorizeURL()).split(" ").join("%20");
-				stageWebView.loadURL(getAuthorizeURL().replace("/oauth2/authorize", "/logout") + "?referer=" + encodeURIComponent(authURL));
-			}
 		}
 		
 		private function onGetAccessToken(getAccessTokenEvent:GetAccessTokenEvent):void {
@@ -90,6 +96,7 @@
 			removeEventListener("render", onRender);
 			if (!getAccessTokenEvent.accessToken) {
 				connection.dispatchEvent(new AttentionEvent(AttentionEvent.ALERT, null, "Couldn't log in - check your username and password"));
+				PopUpManager.removePopUp(this);
 				return;
 			}
 			connection.setAccessToken(getAccessTokenEvent.accessToken);
