@@ -57,7 +57,7 @@ jobs:
 
       - name: Package Potlatch Dev
         env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event_name == 'pull_request' && 'installer' || github.ref_name }}
         run: |
           sed -e 's#<id>net.systemed.potlatch</id>#<id>net.systemed.potlatch.dev</id>#' \
               -e 's#<filename>Potlatch</filename>#<filename>Potlatch Dev</filename>\n\t<name>Potlatch Dev</name>#' \
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         id: upload
         with:
-          path: Potlatch-Dev-${{ github.head_ref || github.ref_name }}.air
+          path: Potlatch-Dev-${{ github.event_name == 'pull_request' && 'installer' || github.ref_name }}.air
           archive: false
 
       - name: Link the artifact from the commit status
