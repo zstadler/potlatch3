@@ -18,7 +18,7 @@ Add the /bin subdirectory to your PATH so that you can find the build tools (for
 
 Then to compile Potlatch:
 
-`amxmlc potlatch2.mxml -debug=false -omit-trace-statements=false -swf-version=11`
+`amxmlc potlatch2.mxml -debug=false -omit-trace-statements=false -swf-version=51`
 
 And to run it:
 
