@@ -1,7 +1,7 @@
 Unofficial build of [Potlatch 3](https://www.systemed.net/potlatch/) by Richard Fairhurst, with extra features and fixes. Installs as **Potlatch Dev**, side by side with the official Potlatch.
 
 ## Install
-1. Install the **AIR runtime** for Windows or macOS from [Harman](https://airsdk.harman.com/runtime). Skip this if the official Potlatch 3.1 already runs on your computer.
+1. Install the **AIR runtime** for Windows or macOS from [Wipro](https://airsdk.wxlift.com/runtime). Skip this if the official Potlatch 3.1 already runs on your computer.
 2. Download `{AIR_FILE}` from **Assets** below and open it.
 
 Linux is not supported, due to AIR limitations.
