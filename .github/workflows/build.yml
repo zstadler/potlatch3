@@ -9,6 +9,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: write
     steps:
       - uses: actions/checkout@v6
 
@@ -60,6 +63,16 @@ jobs:
           rm -f "$RUNNER_TEMP/cert.p12"
 
       - uses: actions/upload-artifact@v6
+        id: upload
         with:
           name: Potlatch-Dev-${{ github.ref_name }}
           path: Potlatch-Dev.air
+
+      - name: Link the artifact from the commit status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
+            -f state=success -f context="Potlatch Dev .air" \
+            -f description="Download the Potlatch Dev installer" -f target_url="$ARTIFACT_URL"
