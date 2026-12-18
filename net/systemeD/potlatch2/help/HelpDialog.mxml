@@ -5,7 +5,7 @@
         xmlns:help="net.systemeD.potlatch2.help.*"
         layout="vertical" showCloseButton="true"
         horizontalAlign="center" title="{getTitleText()}"
-        width="660" height="500"
+        width="660" height="600"
         verticalGap="0">
   <fx:Script><![CDATA[
     import mx.managers.PopUpManager;
@@ -19,6 +19,8 @@
 	import mx.events.FlexEvent;
 	import mx.events.MoveEvent;
 	import flash.system.Capabilities;
+	import flash.events.LocationChangeEvent;
+	import flash.events.ErrorEvent;
 
 	[Bindable] private var application:Object = FlexGlobals.topLevelApplication;
 	[Bindable] private var locale:String = Globals.vars.locale;
@@ -38,6 +40,10 @@
         ss.parseCSS(hoverStyles);
 		// mx:HTML is rendered by a native web view whose position can't be corrected for Windows display scaling, so use StageWebView directly
 		webView = new StageWebView(true);
+		webView.addEventListener(Event.COMPLETE, function(e:Event):void { log("complete " + webView.location); });
+		webView.addEventListener(ErrorEvent.ERROR, function(e:ErrorEvent):void { log("error " + e.errorID + " " + e.text); });
+		webView.addEventListener(LocationChangeEvent.LOCATION_CHANGING, function(e:LocationChangeEvent):void { log("changing " + e.location); });
+		log("supported=" + StageWebView.isSupported + " os=" + Capabilities.os + " scale=" + stage.contentsScaleFactor + " stage=" + stage.stageWidth + "x" + stage.stageHeight);
 		webView.stage = stage;
 		webView.loadURL(HELP_URL);
 		addEventListener(FlexEvent.UPDATE_COMPLETE, positionWebView);
@@ -55,7 +61,15 @@
 			rectangle = new Rectangle(rectangle.x*scale, rectangle.y*scale, rectangle.width*scale, rectangle.height*scale);
 		}
 		if (rectangle.width > 0 && rectangle.height > 0) webView.viewPort = rectangle;
+		positionCount++;
+		if (positionCount <= 3 || String(rectangle) != lastRect) log("pos#" + positionCount + " " + (event ? event.type : "callLater") + " " + rectangle + " vp=" + webView.viewPort);
+		lastRect = String(rectangle);
 	}
+
+	private var positionCount:int = 0;
+	private var lastRect:String = "";
+	[Bindable] private var diagText:String = "";
+	private function log(s:String):void { diagText += s + "\n"; }
 
 	private function openInBrowser():void {
 		navigateToURL(new URLRequest(HELP_URL), "_blank");
@@ -104,6 +118,7 @@
     <mx:VBox>
       <mx:Label text="Version: {application.version} Build: {application.build_date}" />
       <mx:Label text="Locale: {locale}" />
+      <mx:TextArea text="{diagText}" width="420" height="90" editable="false" fontSize="9" />
     </mx:VBox>
     <mx:Spacer width="100%"/>
     <mx:Button label="Open in browser" click="openInBrowser();" styleName="titleWindowButton" />
