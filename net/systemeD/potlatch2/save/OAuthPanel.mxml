@@ -16,7 +16,6 @@
 	</s:Group>
 
 	<s:controlBarContent>
-		<s:CheckBox id="rememberMe" label="Remember authorisation" selected="true"/>
 		<s:Spacer width="100%"/>
 		<s:Button id="cancelButton" label="Cancel" click="cancelOAuth()" styleName="titleWindowButton" />
 	</s:controlBarContent>
@@ -118,7 +117,6 @@
 			}
 		}
 
-		public function get shouldRemember():Boolean { return rememberMe.selected; }
 		private function cancelOAuth():void { 
 			stageWebView.dispose();
 			removeEventListener("render", onRender);
