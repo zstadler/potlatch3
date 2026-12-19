@@ -103,6 +103,7 @@ jobs:
           python3 - > "$RUNNER_TEMP/description.md" <<'PY'
           import os
           notes = open('.github/release-notes.md').read()
+          notes = notes.replace('{VERSION}', os.environ['TAG'][1:])
           for key in ('TAG', 'AIR_FILE', 'SHA256', 'VIRUSTOTAL'):
             notes = notes.replace('{' + key + '}', os.environ[key])
           print(notes, end='')
