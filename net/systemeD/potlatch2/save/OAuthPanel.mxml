@@ -16,7 +16,6 @@
 	</s:Group>
 
 	<s:controlBarContent>
-		<s:Label id="diag" width="720" maxDisplayedLines="5" fontSize="10"/>
 		<s:Spacer width="100%"/>
 		<s:Button id="cancelButton" label="Cancel" click="cancelOAuth()" styleName="titleWindowButton" />
 	</s:controlBarContent>
@@ -31,8 +30,6 @@
 
 		import flash.display.InteractiveObject;
 		import flash.events.Event;
-		import flash.events.LocationChangeEvent;
-		import flash.events.ErrorEvent;
 		import flash.net.*;
 		import flash.system.Capabilities;
 		import flash.utils.setTimeout;
@@ -59,7 +56,6 @@
 			this.addEventListener(MoveEvent.MOVE, onRender);
 			stageWebView = new StageWebView(true); // use native if possible
 			stageWebView.addEventListener(Event.COMPLETE, onRender);
-			diagWebView(stageWebView);
 			runAccessRequest();
 		}
 
@@ -88,8 +84,7 @@
 			removeEventListener(MoveEvent.MOVE, onRender);
 			if (!getAccessTokenEvent.accessToken) {
 				connection.dispatchEvent(new AttentionEvent(AttentionEvent.ALERT, null, "Couldn't log in - check your username and password"));
-				diagLog("failed: " + getAccessTokenEvent.errorCode + " " + getAccessTokenEvent.errorMessage);
-				return;
+				PopUpManager.removePopUp(this);
 				return;
 			}
 			connection.setAccessToken(getAccessTokenEvent.accessToken);
@@ -107,20 +102,8 @@
 			}
 		}
 
-		/** Temporary diagnostics: shows web view events in the panel. */
-		private function diagLog(message:String):void {
-			diag.text = (message + "\n" + diag.text).substr(0, 1500);
-		}
-
-		private function diagWebView(webView:StageWebView):void {
-			webView.addEventListener(LocationChangeEvent.LOCATION_CHANGING, function(e:LocationChangeEvent):void { diagLog("changing " + e.location); });
-			webView.addEventListener(LocationChangeEvent.LOCATION_CHANGE, function(e:LocationChangeEvent):void { diagLog("change " + e.location); });
-			webView.addEventListener(Event.COMPLETE, function(e:Event):void { diagLog("complete " + webView.location + " title=" + webView.title); });
-			webView.addEventListener(ErrorEvent.ERROR, function(e:ErrorEvent):void { diagLog("error " + e.errorID + " " + e.text); });
-		}
-
 		private function cancelOAuth():void { 
-			try { stageWebView.dispose(); } catch (e:Error) {}
+			stageWebView.dispose();
 			removeEventListener("render", onRender);
 			removeEventListener(MoveEvent.MOVE, onRender);
 			PopUpManager.removePopUp(this);

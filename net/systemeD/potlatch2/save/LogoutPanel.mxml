@@ -16,7 +16,6 @@
 	</s:Group>
 
 	<s:controlBarContent>
-		<s:Label id="diag" width="720" maxDisplayedLines="5" fontSize="10"/>
 		<s:Spacer width="100%"/>
 		<s:Button id="cancelButton" label="Cancel" click="cancelLogout()" styleName="titleWindowButton" />
 	</s:controlBarContent>
@@ -24,7 +23,6 @@
 	<fx:Script><![CDATA[
 		import flash.events.Event;
 		import flash.events.LocationChangeEvent;
-		import flash.events.ErrorEvent;
 		import flash.media.StageWebView;
 		import flash.system.Capabilities;
 		import mx.events.MoveEvent;
@@ -50,7 +48,6 @@
 			addEventListener(MoveEvent.MOVE, onRender);
 			stageWebView = new StageWebView(true);
 			stageWebView.stage = stage;
-			diagWebView(stageWebView);
 			stageWebView.addEventListener(Event.COMPLETE, onRender);
 			stageWebView.addEventListener(LocationChangeEvent.LOCATION_CHANGING, onLocation);
 			stageWebView.addEventListener(LocationChangeEvent.LOCATION_CHANGE, onLocation);
@@ -74,20 +71,7 @@
 				// on Windows the viewport is in window pixels, while stage coordinates are divided by the display scaling factor
 				var scale:Number = Capabilities.os.indexOf("Windows")==0 ? stage.contentsScaleFactor : 1;
 				stageWebView.viewPort = new Rectangle(rectangle.x*scale, rectangle.y*scale, rectangle.width*scale, rectangle.height*scale);
-				diagLog("viewport " + stageWebView.viewPort + " scale=" + scale);
 			}
-		}
-
-		/** Temporary diagnostics: shows web view events in the panel. */
-		private function diagLog(message:String):void {
-			diag.text = (message + "\n" + diag.text).substr(0, 1500);
-		}
-
-		private function diagWebView(webView:StageWebView):void {
-			webView.addEventListener(LocationChangeEvent.LOCATION_CHANGING, function(e:LocationChangeEvent):void { diagLog("changing " + e.location); });
-			webView.addEventListener(LocationChangeEvent.LOCATION_CHANGE, function(e:LocationChangeEvent):void { diagLog("change " + e.location); });
-			webView.addEventListener(Event.COMPLETE, function(e:Event):void { diagLog("complete " + webView.location + " title=" + webView.title); });
-			webView.addEventListener(ErrorEvent.ERROR, function(e:ErrorEvent):void { diagLog("error " + e.errorID + " " + e.text); });
 		}
 
 		/** Disposes of the web view and closes the panel. */
