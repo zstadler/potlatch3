@@ -59,7 +59,8 @@
 
 		/** Closes the panel as logged out once the logout form returns to its referer. */
 		private function onLocation(event:LocationChangeEvent):void {
-			if (!stageWebView || event.location.indexOf(DONE_MARKER) == -1) return;
+			// the logout page's own URL carries the marker in its referer parameter
+			if (!stageWebView || event.location.indexOf(DONE_MARKER) == -1 || event.location.indexOf("/logout") != -1) return;
 			event.preventDefault();
 			closePanel();
 			dispatchEvent(new Event(LOGGED_OUT_EVENT));
