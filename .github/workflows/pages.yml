@@ -6,6 +6,7 @@ on:
       - release
     paths:
       - .github/download-page.html
+      - .github/official/**
       - .github/workflows/pages.yml
   release:
     types: [published, unpublished, deleted]
@@ -56,6 +57,26 @@ jobs:
               -e "s#{AIR_FILE}#$(basename "$AIR_URL")#" \
               -e "s#{DATE}#$(date -d "$PUBLISHED" '+%-d %B %Y')#" \
               .github/download-page.html > site/index.html
+
+      - name: Copy the official Potlatch downloads
+        run: cp -r .github/official site/
+
+      - name: Fill in the older releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '
+            map(select(.draft or .prerelease | not)) | sort_by(.created_at) | reverse | .[1:][] |
+            [.tag_name, .published_at, (.assets[] | select(.name | endswith(".air")) | .browser_download_url)] | join(" ")' |
+          while read -r TAG PUBLISHED AIR_URL; do
+            if [ "$(wc -w <<< "$AIR_URL")" -ne 1 ]; then
+              echo "::error::Release $TAG must have exactly one .air file"
+              exit 1
+            fi
+            curl -fsSL --output-dir site -O "$AIR_URL"
+            echo "<li><a href=\"$(basename "$AIR_URL")\">Potlatch Dev ${TAG#v}</a>, $(date -d "$PUBLISHED" '+%-d %B %Y'). <a href=\"https://github.com/${GITHUB_REPOSITORY}/releases/tag/$TAG\">What's new.</a></li>"
+          done > releases.html
+          sed -i -e '/{RELEASES}/{r releases.html' -e 'd}' site/index.html
 
       - uses: actions/upload-pages-artifact@v5
         with:
