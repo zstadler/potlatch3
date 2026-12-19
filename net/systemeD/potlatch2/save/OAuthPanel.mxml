@@ -64,23 +64,8 @@
 			if (!connection) { waiting=true; return; }	// in case the connection hasn't been set yet
 			stageWebView.stage = stage;
 			
-			var scope:String = "read_prefs write_prefs write_api read_gpx write_gpx write_notes openid";
-			var authorizeURL:String = getAuthorizeURL();
-			var queryParams:Object = null;
-
-			// after logging out of Potlatch, log out of openstreetmap.org too, so that another user can sign in.
-			// The web view opens OSM's logout page, which returns to the authorisation page as its referer.
-			var userState:SharedObject = SharedObject.getLocal("user_state","/");
-			if (userState.data['osm_logout']) {
-				userState.setProperty("osm_logout", null);
-				try { userState.flush(); } catch (e:Error) {}
-				var authURL:String = new AuthorizationCodeGrant(null, getClientID(), getClientSecret(), getCallbackURL(), scope).getFullAuthUrl(authorizeURL);
-				queryParams = { referer: encodeURIComponent(authURL.split(" ").join("%20")) };
-				authorizeURL = authorizeURL.replace("/oauth2/authorize", "/logout");
-			}
-
 			var oauth2:OAuth2 = new OAuth2(
-				authorizeURL,
+				getAuthorizeURL(),
 				getAccessTokenURL(),
 				LogSetupLevel.WARN);
 			var grant:IGrantType = new AuthorizationCodeGrant(
@@ -88,7 +73,7 @@
 				getClientID(),
 				getClientSecret(),
 				getCallbackURL(),
-				scope, null, queryParams);
+				"read_prefs write_prefs write_api read_gpx write_gpx write_notes openid");
 			oauth2.addEventListener(GetAccessTokenEvent.TYPE, onGetAccessToken);
 			oauth2.getAccessToken(grant);
 		}

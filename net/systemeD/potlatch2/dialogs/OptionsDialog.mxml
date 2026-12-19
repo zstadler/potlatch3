@@ -116,8 +116,7 @@
     import net.systemeD.halcyon.connection.XMLConnection;
     import net.systemeD.halcyon.connection.StatusFetcher;
     import net.systemeD.potlatch2.collections.Imagery;
-	import flash.media.StageWebView;
-	import flash.utils.setTimeout;
+	import net.systemeD.potlatch2.save.LogoutPanel;
 
 	private var userState:SharedObject=SharedObject.getLocal("user_state","/");
     private var connTabInited:Boolean = false;
@@ -179,41 +178,14 @@
 	}
 	
 	private function doLogout():void {
-		conn.deleteAccessToken();
-		SharedObject.getLocal("oauth2_access_token","/").clear();
-		userState.setProperty("osm_logout",true); flush();
-		logout.enabled = false;
-		logoutOfWebsite();
-	}
-
-	/** Logs out of openstreetmap.org in a hidden web view by submitting its logout form. If that fails, the next sign-in opens the logout page instead. */
-	private function logoutOfWebsite():void {
-		var webView:StageWebView = new StageWebView(true);
-		var submitted:Boolean = false;
-		var done:Function = function():void {
-			if (!webView) return;
-			webView.dispose();
-			webView = null;
-		};
-		webView.stage = stage;
-		webView.viewPort = new Rectangle(0, 0, 1, 1);
-		webView.addEventListener(Event.COMPLETE, function(event:Event):void {
-			if (!webView) return;
-			if (webView.location.indexOf("/logout") == -1) {
-				// the logout form redirects away from the logout page once it has been submitted
-				if (submitted) {
-					userState.setProperty("osm_logout", null);
-					try { userState.flush(); } catch (e:Error) {}
-				}
-				done();
-			} else if (!submitted) {
-				submitted = true;
-				webView.loadURL("javascript:document.querySelector('input[name=referer]').form.submit();");
-			}
+		var panel:LogoutPanel = LogoutPanel(PopUpManager.createPopUp(Application(FlexGlobals.topLevelApplication), LogoutPanel, true));
+		PopUpManager.centerPopUp(panel);
+		panel.addEventListener(LogoutPanel.LOGGED_OUT_EVENT, function(event:Event):void {
+			conn.deleteAccessToken();
+			SharedObject.getLocal("oauth2_access_token","/").clear();
+			logout.enabled = false;
 		});
-		webView.addEventListener(ErrorEvent.ERROR, function(event:ErrorEvent):void { done(); });
-		setTimeout(done, 30000);
-		webView.loadURL(conn.getParam("oauth2_authorize_url", "").replace("/oauth2/authorize", "/logout"));
+		panel.open(conn.getParam("oauth2_authorize_url", "").replace("/oauth2/authorize", "/logout"));
 	}
 	
 	private function doReset():void {

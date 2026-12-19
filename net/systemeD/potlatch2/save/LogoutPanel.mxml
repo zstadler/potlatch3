@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:TitleWindow
+	xmlns:fx="http://ns.adobe.com/mxml/2009"
+	xmlns:mx="library://ns.adobe.com/flex/mx"
+	xmlns:s="library://ns.adobe.com/flex/spark"
+	title="Log out of OpenStreetMap"
+	creationComplete="init()" close="cancelLogout()"
+	width="900" height="500" >
+
+	<s:Group id="viewPort" width="100%" height="100%">
+		<s:Rect width="100%" height="100%">
+			<s:fill>
+				<s:SolidColor color="#cecece" />
+			</s:fill>
+		</s:Rect>
+	</s:Group>
+
+	<s:controlBarContent>
+		<s:Spacer width="100%"/>
+		<s:Button id="cancelButton" label="Cancel" click="cancelLogout()" styleName="titleWindowButton" />
+	</s:controlBarContent>
+
+	<fx:Script><![CDATA[
+		import flash.events.Event;
+		import flash.events.LocationChangeEvent;
+		import flash.media.StageWebView;
+		import flash.system.Capabilities;
+		import mx.events.MoveEvent;
+		import mx.managers.PopUpManager;
+
+		/** Dispatched once openstreetmap.org has logged out. */
+		public static var LOGGED_OUT_EVENT:String = "loggedOut";
+
+		/** Query string that OSM's logout form returns to after logging out. */
+		private static const DONE_MARKER:String = "potlatch_logged_out";
+
+		private var stageWebView:StageWebView;
+		private var logoutURL:String;
+
+		/** Shows OSM's logout page at the given URL. */
+		public function open(url:String):void {
+			logoutURL = url + "?referer=" + encodeURIComponent("/?" + DONE_MARKER);
+			if (stageWebView) stageWebView.loadURL(logoutURL);
+		}
+
+		private function init():void {
+			addEventListener("render", onRender);
+			addEventListener(MoveEvent.MOVE, onRender);
+			stageWebView = new StageWebView(true);
+			stageWebView.stage = stage;
+			stageWebView.addEventListener(Event.COMPLETE, onRender);
+			stageWebView.addEventListener(LocationChangeEvent.LOCATION_CHANGING, onLocation);
+			stageWebView.addEventListener(LocationChangeEvent.LOCATION_CHANGE, onLocation);
+			if (logoutURL) stageWebView.loadURL(logoutURL);
+		}
+
+		/** Closes the panel as logged out once the logout form returns to its referer. */
+		private function onLocation(event:LocationChangeEvent):void {
+			if (!stageWebView || event.location.indexOf(DONE_MARKER) == -1) return;
+			event.preventDefault();
+			closePanel();
+			dispatchEvent(new Event(LOGGED_OUT_EVENT));
+		}
+
+		/** Places the web view over the panel body. */
+		private function onRender(event:Event):void {
+			if (!stageWebView) return;
+			var rectangle:Rectangle = viewPort.getBounds(stage);
+			if (rectangle.width > 0 && rectangle.height > 0) {
+				// on Windows the viewport is in window pixels, while stage coordinates are divided by the display scaling factor
+				var scale:Number = Capabilities.os.indexOf("Windows")==0 ? stage.contentsScaleFactor : 1;
+				stageWebView.viewPort = new Rectangle(rectangle.x*scale, rectangle.y*scale, rectangle.width*scale, rectangle.height*scale);
+			}
+		}
+
+		/** Disposes of the web view and closes the panel. */
+		private function closePanel():void {
+			if (stageWebView) { stageWebView.dispose(); stageWebView = null; }
+			removeEventListener("render", onRender);
+			removeEventListener(MoveEvent.MOVE, onRender);
+			PopUpManager.removePopUp(this);
+		}
+
+		/** Closes the panel without logging out. */
+		private function cancelLogout():void {
+			closePanel();
+		}
+	]]></fx:Script>
+</s:TitleWindow>
