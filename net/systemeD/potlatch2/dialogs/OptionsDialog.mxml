@@ -116,6 +116,7 @@
     import net.systemeD.halcyon.connection.XMLConnection;
     import net.systemeD.halcyon.connection.StatusFetcher;
     import net.systemeD.potlatch2.collections.Imagery;
+	import net.systemeD.potlatch2.save.LogoutPanel;
 
 	private var userState:SharedObject=SharedObject.getLocal("user_state","/");
     private var connTabInited:Boolean = false;
@@ -177,8 +178,14 @@
 	}
 	
 	private function doLogout():void {
-		conn.deleteAccessToken();
-		logout.enabled = false;
+		var panel:LogoutPanel = LogoutPanel(PopUpManager.createPopUp(Application(FlexGlobals.topLevelApplication), LogoutPanel, true));
+		PopUpManager.centerPopUp(panel);
+		panel.addEventListener(LogoutPanel.LOGGED_OUT_EVENT, function(event:Event):void {
+			conn.deleteAccessToken();
+			SharedObject.getLocal("oauth2_access_token","/").clear();
+			logout.enabled = false;
+		});
+		panel.open(conn.getParam("oauth2_authorize_url", "").replace("/oauth2/authorize", "/logout"));
 	}
 	
 	private function doReset():void {

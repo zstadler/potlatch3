@@ -38,7 +38,7 @@ jobs:
           fi
 
       - name: Compile
-        run: amxmlc potlatch2.mxml -debug=false -omit-trace-statements=false -swf-version=11 -output resources/potlatch2.swf
+        run: amxmlc potlatch2.mxml -debug=false -omit-trace-statements=false -swf-version=44 -output resources/potlatch2.swf
 
       - name: Prepare signing certificate
         env:

@@ -63,11 +63,9 @@ package net.systemeD.potlatch2.save {
 			oauthPanel.setConnection(_connection);
             
             var listener:Function = function(event:Event):void {
-                if ( oauthPanel.shouldRemember ) {
-                    var obj:SharedObject = SharedObject.getLocal("oauth2_access_token","/");
-                    obj.setProperty("access_token", _connection.oauthAccessToken);
-                    try { obj.flush(); } catch (e:Error) {}
-                }
+                var obj:SharedObject = SharedObject.getLocal("oauth2_access_token","/");
+                obj.setProperty("access_token", _connection.oauthAccessToken);
+                try { obj.flush(); } catch (e:Error) {}
                 onCompletion();
             }
             oauthPanel.addEventListener(OAuthPanel.ACCESS_TOKEN_EVENT, listener);

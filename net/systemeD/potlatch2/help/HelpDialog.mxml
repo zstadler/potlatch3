@@ -17,8 +17,8 @@
 	import flash.media.StageWebView;
 	import flash.geom.Rectangle;
 	import flash.geom.Point;
-	import flash.display.Screen;
 	import mx.events.MoveEvent;
+	import mx.events.FlexEvent;
 	import flash.system.Capabilities;
 
 	[Bindable] private var application:Object = FlexGlobals.topLevelApplication;
@@ -42,6 +42,8 @@
 		webView.loadURL("https://www.systemed.net/potlatch/help/index.html");
 		addEventListener(Event.RENDER, positionWebView);
 		addEventListener(MoveEvent.MOVE, positionWebView);
+		viewPort.addEventListener(FlexEvent.UPDATE_COMPLETE, positionWebView);
+		webView.addEventListener(Event.COMPLETE, positionWebView);
     }
 
 	/** Places the web view over the dialog body. */
@@ -49,15 +51,8 @@
 		if (!webView || viewPort.width==0 || viewPort.height==0) return;
 		var topLeft:Point = viewPort.localToGlobal(new Point(0, 0));
 		// on Windows the viewport is in window pixels, while stage coordinates are divided by the display scaling factor
-		var scale:Number = Capabilities.os.indexOf("Windows")==0 ? scaleFactor() : 1;
+		var scale:Number = Capabilities.os.indexOf("Windows")==0 ? stage.contentsScaleFactor : 1;
 		webView.viewPort = new Rectangle(topLeft.x*scale, topLeft.y*scale, viewPort.width*scale, viewPort.height*scale);
-	}
-
-	/** Display scaling factor. Stage.contentsScaleFactor isn't available to SWF version 11, but Screen bounds are in pixels while Capabilities.screenResolutionX is scaled. */
-	private function scaleFactor():Number {
-		var scaledWidth:Number = Capabilities.screenResolutionX;
-		var pixelWidth:Number = Screen.mainScreen.bounds.width;
-		return (scaledWidth > 0 && pixelWidth > scaledWidth) ? pixelWidth / scaledWidth : 1;
 	}
 
 	/** Disposes of the web view, which would otherwise stay on screen, and closes the dialog. */

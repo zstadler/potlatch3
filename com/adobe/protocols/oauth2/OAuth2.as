@@ -260,6 +260,7 @@ package com.adobe.protocols.oauth2
 			
 			// start the auth process
 			var startTime:Number = new Date().time;
+			var redirectFound:Boolean = false;
 			log.info("Loading auth URL: " + authorizationCodeGrant.getFullAuthUrl(authEndpoint));
 			authorizationCodeGrant.stageWebView.loadURL(authorizationCodeGrant.getFullAuthUrl(authEndpoint));
 			
@@ -272,6 +273,10 @@ package com.adobe.protocols.oauth2
 					
 					// stop event from propogating
 					locationChangeEvent.preventDefault();
+					
+					// LOCATION_CHANGING and LOCATION_CHANGE can both report the redirect, and the cancelled load can raise an error
+					if (redirectFound) return;
+					redirectFound = true;
 					
 					// determine if authorization was successful
 					var queryParams:Object = extractQueryParams(locationChangeEvent.location);
@@ -381,6 +386,7 @@ package com.adobe.protocols.oauth2
 			function onStageWebViewError(errorEvent:ErrorEvent):void
 			{
 				log.error("Error occurred with StageWebView: " + errorEvent);
+				if (redirectFound) return;
 				getAccessTokenEvent.errorCode = "STAGE_WEB_VIEW_ERROR";
 				getAccessTokenEvent.errorMessage = "Error occurred with StageWebView";
 				dispatchEvent(getAccessTokenEvent);
