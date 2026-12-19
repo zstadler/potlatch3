@@ -15,7 +15,7 @@ Unfortunately AIR limitations mean that Potlatch 3 is not available for Linux.
 ### Fixes
 - Help window displays correctly with Windows display scaling above 100% (3.1.2)
 - Help and sign-in windows follow Windows display scaling, including changes while Potlatch runs (3.2.0)
-- Sign-in is remembered until you log out, and logging out also signs you out of the OpenStreetMap website (3.2.0)
+- Log out does not work: Potlatch signs you back in without asking, even after a restart (3.2.0)
 
 ## Verify
 SHA-256 of `{AIR_FILE}`:
