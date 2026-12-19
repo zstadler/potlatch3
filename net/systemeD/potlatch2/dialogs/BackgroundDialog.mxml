@@ -26,6 +26,8 @@
   </mx:DataGrid>
 
   <mx:HBox horizontalAlign="right" width="100%">
+    <mx:CheckBox id="coveringOnly" label="Only show imagery for this area" selected="true" visible="{isImagery}" includeInLayout="{isImagery}" change="setFilter()"/>
+    <mx:Spacer width="100%"/>
     <mx:LinkButton label="Delete" click="removeSource()" enabled="{dataGrid.selectedItem != null? true : false}"/>
     <mx:LinkButton label="Add" click="addNewSource()"/>
   </mx:HBox>
@@ -54,12 +56,15 @@
 	[Bindable] public var dataCollection:ArrayCollection;
 	private var menu:List;
 	private var collection:Object;
+	[Bindable] private var isImagery:Boolean;
 
     public function init(title:String, menu:List, source:Object):void {
 		this.title=title;
 		this.menu=menu;
 		collection=source;
 		dataCollection = source.getCollection();
+		isImagery = collection is Imagery;
+		setFilter();
 		dataCollection.addEventListener(CollectionEvent.COLLECTION_CHANGE, saveSources);
         PopUpManager.addPopUp(this, Application(FlexGlobals.topLevelApplication), true);
         PopUpManager.centerPopUp(this);
@@ -83,6 +88,14 @@
 	}
 	private function removeSource():void {
 		dataCollection.removeItemAt(dataGrid.selectedIndex);
+	}
+	/** Hide imagery sources that don't cover the current map view, unless the box is unticked. */
+	private function setFilter():void {
+		dataCollection.filterFunction = (isImagery && (!coveringOnly || coveringOnly.selected)) ? coversMap : null;
+		dataCollection.refresh();
+	}
+	private function coversMap(bg:Object):Boolean {
+		return Imagery(collection).coversMap(bg, FlexGlobals.topLevelApplication.theMap);
 	}
 	public function updateSource():void {
 		collection.dispatchEvent(new Event("collection_changed"));

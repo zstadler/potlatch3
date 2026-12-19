@@ -160,22 +160,9 @@ package net.systemeD.potlatch2.collections {
 			for each (var bg:Object in collection) {
 				if (bg.type=='wms') continue;
 				if (bg.extent && bg.extent.polygon) {
-					// check if in boundary polygon
-					var included:Boolean=false;
-					for each (var poly:Array in bg.extent.polygon) {
-						if (pointInPolygon(map.centre_lon, map.centre_lat, poly)) { included=true; }
-					}
-					if (included) { available.push(bg); }
+					if (coversMap(bg,map)) { available.push(bg); }
 				} else if (bg.extent && bg.extent.bbox && bg.extent.bbox.min_lon) {
-					// if there's a bbox, check the current viewport intersects it
-					if (((map.edge_l>bg.extent.bbox.min_lon && map.edge_l<bg.extent.bbox.max_lon) ||
-					     (map.edge_r>bg.extent.bbox.min_lon && map.edge_r<bg.extent.bbox.max_lon) ||
-					     (map.edge_l<bg.extent.bbox.min_lon && map.edge_r>bg.extent.bbox.max_lon)) &&
-					    ((map.edge_b>bg.extent.bbox.min_lat && map.edge_b<bg.extent.bbox.max_lat) ||
-					     (map.edge_t>bg.extent.bbox.min_lat && map.edge_t<bg.extent.bbox.max_lat) ||
-					     (map.edge_b<bg.extent.bbox.min_lat && map.edge_t>bg.extent.bbox.max_lat))) {
-						available.push(bg);
-					}
+					if (coversMap(bg,map)) { available.push(bg); }
 				} else if (!bg.type || bg.type=='tms' || bg.type=='bing') {
 					// if there's no bbox (i.e. global set) and default is set, include it
 					if (bg.name=='None' || bg.default || bg.userDefined || hasApiKey(bg)) { available.push(bg); }
@@ -189,6 +176,27 @@ package net.systemeD.potlatch2.collections {
 				return 0;
 			});
 			return new ArrayCollection(available);
+		}
+
+		/** Whether a background's extent covers the current map view. Sources without an extent cover the whole world. */
+		public function coversMap(bg:Object, map:Map):Boolean {
+			if (bg.extent && bg.extent.polygon) {
+				// check if in boundary polygon
+				var included:Boolean=false;
+				for each (var poly:Array in bg.extent.polygon) {
+					if (pointInPolygon(map.centre_lon, map.centre_lat, poly)) { included=true; }
+				}
+				return included;
+			} else if (bg.extent && bg.extent.bbox && bg.extent.bbox.min_lon) {
+				// if there's a bbox, check the current viewport intersects it
+				return ((map.edge_l>bg.extent.bbox.min_lon && map.edge_l<bg.extent.bbox.max_lon) ||
+				        (map.edge_r>bg.extent.bbox.min_lon && map.edge_r<bg.extent.bbox.max_lon) ||
+				        (map.edge_l<bg.extent.bbox.min_lon && map.edge_r>bg.extent.bbox.max_lon)) &&
+				       ((map.edge_b>bg.extent.bbox.min_lat && map.edge_b<bg.extent.bbox.max_lat) ||
+				        (map.edge_t>bg.extent.bbox.min_lat && map.edge_t<bg.extent.bbox.max_lat) ||
+				        (map.edge_b<bg.extent.bbox.min_lat && map.edge_t>bg.extent.bbox.max_lat));
+			}
+			return true;
 		}
 
 		/** Name of the user_state property holding the API key for a tile URL, or null if none is supported. */
