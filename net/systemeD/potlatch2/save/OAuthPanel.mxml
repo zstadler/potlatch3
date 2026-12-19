@@ -4,7 +4,7 @@
 	xmlns:mx="library://ns.adobe.com/flex/mx"
 	xmlns:s="library://ns.adobe.com/flex/spark"
 	title="Sign in to OpenStreetMap"
-	creationComplete="init()"
+	creationComplete="init()" close="cancelOAuth()"
 	width="900" height="700" >
 	
 	<s:Group id="viewPort" width="100%" height="100%">
@@ -35,6 +35,7 @@
 		import flash.system.Capabilities;
 		import flash.utils.setTimeout;
 		import mx.managers.PopUpManager;
+		import mx.events.MoveEvent;
 		import net.systemeD.halcyon.connection.*;
 	    import net.systemeD.halcyon.AttentionEvent;
 
@@ -53,7 +54,9 @@
 
 		private function init():void {
 			this.addEventListener("render", onRender);
+			this.addEventListener(MoveEvent.MOVE, onRender);
 			stageWebView = new StageWebView(true); // use native if possible
+			stageWebView.addEventListener(Event.COMPLETE, onRender);
 			runAccessRequest();
 		}
 
@@ -94,6 +97,7 @@
 		private function onGetAccessToken(getAccessTokenEvent:GetAccessTokenEvent):void {
 			stageWebView.dispose();
 			removeEventListener("render", onRender);
+			removeEventListener(MoveEvent.MOVE, onRender);
 			if (!getAccessTokenEvent.accessToken) {
 				connection.dispatchEvent(new AttentionEvent(AttentionEvent.ALERT, null, "Couldn't log in - check your username and password"));
 				PopUpManager.removePopUp(this);
@@ -118,6 +122,7 @@
 		private function cancelOAuth():void { 
 			stageWebView.dispose();
 			removeEventListener("render", onRender);
+			removeEventListener(MoveEvent.MOVE, onRender);
 			PopUpManager.removePopUp(this);
 		}
 		
