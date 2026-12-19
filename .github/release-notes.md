@@ -2,7 +2,7 @@ Unofficial build of [Potlatch 3](https://www.systemed.net/potlatch/) by Richard 
 
 ## Install
 1. Install the **AIR runtime** for Windows or macOS from [Wipro](https://airsdk.wxlift.com/runtime). Skip this if the official Potlatch 3.1 already runs on your computer.
-2. Download `{AIR_FILE}` from **Assets** below and open it.
+2. Download and install the [Cross-platform AIR file](https://github.com/zstadler/potlatch3/releases/download/{TAG}/{AIR_FILE}).
 
 Unfortunately AIR limitations mean that Potlatch 3 is not available for Linux.
 
